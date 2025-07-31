@@ -5,9 +5,12 @@ pub mod cmd_args;
 pub mod config;
 pub mod constants;
 pub mod dns_cache;
+pub mod enhanced_mirrors;
 pub mod errors;
+pub mod high_performance_queue;
 pub mod logger;
 pub mod messages;
+pub mod message_ordering;
 pub mod mirrors;
 pub mod plugins;
 pub mod pool;
@@ -18,6 +21,18 @@ pub mod server;
 pub mod sharding;
 pub mod stats;
 pub mod tls;
+
+// Enhanced persistent mirroring modules
+pub mod persistent_traffic_queue;
+pub mod persistent_traffic_queue_enhanced;
+pub mod replay_errors;
+pub mod traffic_replayer;
+pub mod traffic_replayer_enhanced;
+pub mod traffic_replayer_simple;
+pub mod traffic_recorder_manager;
+pub mod enhanced_mirrors_with_persistence;
+pub mod enhanced_mirrors_performance;  // REAL Performance Optimizations
+pub mod replay_cli;
 
 /// Format chrono::Duration to be more human-friendly.
 ///

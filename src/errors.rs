@@ -30,6 +30,13 @@ pub enum Error {
     QueryRouterError(String),
     InvalidShardId(usize),
     PreparedStatementError,
+    StartupError(String),
+    
+    // Enhanced Mirroring Errors (only for features currently implemented)
+    EnhancedMirroringError(String),
+    PersistenceError(String),        // For directory creation and storage errors
+    RocksDBError(String),           // For REAL RocksDB operations (now implemented)
+    MirrorConnectionError(String),   // For channel and future connection errors
 }
 
 #[derive(Clone, PartialEq, Debug)]

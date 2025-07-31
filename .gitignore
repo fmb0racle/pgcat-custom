@@ -1,15 +1,133 @@
-.idea
-/target
-*.deb
-.vscode
-*.profraw
-cov/
-lcov.info
+# =============================================================================
+# PgCat Custom .gitignore
+# =============================================================================
 
-# Dev
-dev/.bash_history
-dev/cache
-!dev/cache/.keepme
-.venv
-**/__pycache__
-.bundle
+# Rust build artifacts
+/target/
+**/*.rs.bk
+Cargo.lock
+
+# =============================================================================
+# UNUSED/BACKUP SOURCE FILES (Custom PgCat exclusions)
+# =============================================================================
+
+# Enhanced mirroring backup/broken versions
+src/enhanced_mirrors_with_persistence_broken.rs
+src/enhanced_mirrors_with_persistence_clean.rs
+src/enhanced_mirrors_with_persistence_fixed.rs
+
+# Server backup/temporary versions
+src/server_clean_persistent.rs
+src/server_new_temp.rs
+src/server_persistent_final.rs
+src/server_persistent_new.rs
+src/server_persistent_temp.rs
+src/server_backup.rs
+src/server_original_mirrors.rs
+
+# Binary executables directory (utility tools)
+src/bin/
+
+# =============================================================================
+# SPECIFIC FILES TO IGNORE (User requested)
+# =============================================================================
+
+# Backup and temporary directories
+.backup-original/
+
+# Development documentation
+ROCKSDB_PERSISTENCE_FIX.md
+
+# Build and deployment scripts
+build-and-deploy.sh
+
+# Checksums and metadata
+checksums.sha256
+
+# All log files
+*.log
+logs/
+*.out
+enhanced_mirror1.log
+standard_mirror1.log
+
+# Specific TOML files to ignore (keep only pgcat.enhanced-mirror.toml)
+pgcat.aurora-enhanced-corrected.toml
+pgcat.aurora-enhanced.toml
+pgcat.final-working.toml
+pgcat.mirror-test-6433.toml
+pgcat.mirror-test-fixed.toml
+pgcat.mirror-test.toml
+pgcat.working-mirror.toml
+
+# =============================================================================
+# GENERAL EXCLUSIONS
+# =============================================================================
+
+# Test and temporary files
+test_*.toml
+*_test.toml
+*.tmp
+*.temp
+*_temp.*
+*_backup.*
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Backup files
+*.bak
+*.backup
+*_backup
+*.orig
+
+# SSL certificates and keys
+*.crt
+*.key
+*.pem
+certs/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Test databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Benchmark results
+benchmark_*.txt
+perf_*.log
+profile_*.log
+
+# Coverage reports
+cov/
+coverage/
+*.profraw
+
+# Docker volumes
+docker-data/
+
+# Test switching script
+test_toml_switching.sh
+test_*.sh
+
+# Enhanced mirror test files
+test_enhanced.toml
+test_standard*.log
+test_enhanced*.log

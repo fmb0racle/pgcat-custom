@@ -48,6 +48,16 @@ tokio-test = "0.4.2"
 serde_json = "1"
 itertools = "0.10"
 clap = { version = "4.3.1", features = ["derive", "env"] }
+
+# Enhanced persistent queue dependencies
+crossbeam = "0.8"
+rocksdb = "0.21"
+bincode = "1.3"
+uuid = { version = "1.0", features = ["v4"] }
+dashmap = "5.5"
+tempfile = "3.0"
+tokio-postgres = "0.7"
+bb8-postgres = "0.8"
 tracing = "0.1.37"
 tracing-subscriber = { version = "0.3.17", features = [
     "json",
@@ -62,3 +72,6 @@ jemallocator = "0.5.0"
 
 [dev-dependencies]
 serial_test = "*"
+tokio-postgres = "0.7"  # For real PostgreSQL testing
+rust_decimal = "1.32"   # For decimal handling in tests
+tempfile = "3.8"        # For temporary directories

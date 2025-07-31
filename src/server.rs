@@ -24,13 +24,59 @@ use crate::dns_cache::{AddrSet, CACHED_RESOLVER};
 use crate::errors::{Error, ServerIdentifier};
 use crate::messages::BytesMutReader;
 use crate::messages::*;
-use crate::mirrors::MirroringManager;
+use crate::enhanced_mirrors_with_persistence::EnhancedMirroringManagerWithPersistence;
+use crate::mirrors::MirroringManager as StandardMirroringManager;
 use crate::pool::ClientServerMap;
 use crate::scram::ScramSha256;
 use crate::stats::ServerStats;
 use std::io::Write;
 
 use pin_project::pin_project;
+
+// Enum to handle both mirroring systems based on TOML configuration
+pub enum MirroringManager {
+    Standard(StandardMirroringManager),
+    Enhanced(EnhancedMirroringManagerWithPersistence),
+}
+
+impl MirroringManager {
+    pub fn from_addresses(user: crate::config::User, database: String, addresses: Vec<crate::config::Address>) -> Self {
+        use crate::config::get_config;
+        
+        // Check if enhanced mirroring is enabled in TOML
+        let config = get_config();
+        let enhanced_enabled = config.enhanced_mirroring
+            .as_ref()
+            .map(|em| em.enabled)
+            .unwrap_or(false);
+        
+        if enhanced_enabled {
+            println!("🚀 TOML CONFIG: Using Enhanced Mirroring System (enabled=true)");
+            MirroringManager::Enhanced(
+                EnhancedMirroringManagerWithPersistence::from_addresses(user, database, addresses)
+            )
+        } else {
+            println!("🔄 TOML CONFIG: Using Standard Mirroring System (enabled=false or missing)");
+            MirroringManager::Standard(
+                StandardMirroringManager::from_addresses(user, database, addresses)
+            )
+        }
+    }
+    
+    pub fn send(&mut self, bytes: &BytesMut) {
+        match self {
+            MirroringManager::Standard(manager) => manager.send(bytes),
+            MirroringManager::Enhanced(manager) => manager.send(bytes),
+        }
+    }
+    
+    pub fn disconnect(&mut self) {
+        match self {
+            MirroringManager::Standard(manager) => manager.disconnect(),
+            MirroringManager::Enhanced(manager) => manager.disconnect(),
+        }
+    }
+}
 
 #[pin_project(project = SteamInnerProj)]
 pub enum StreamInner {

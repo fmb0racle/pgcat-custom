@@ -18,6 +18,7 @@ use tokio::io::AsyncReadExt;
 use crate::dns_cache::CachedResolver;
 use crate::errors::Error;
 use crate::pool::{ClientServerMap, ConnectionPool};
+use crate::enhanced_mirrors_with_persistence::EnhancedMirroringConfig;
 use crate::sharding::ShardingFunction;
 use crate::stats::AddressStats;
 use crate::tls::{load_certs, load_keys};
@@ -1069,6 +1070,9 @@ pub struct Config {
     // Plugins that should run in all pools.
     pub plugins: Option<Plugins>,
 
+    // Enhanced mirroring configuration
+    pub enhanced_mirroring: Option<EnhancedMirroringConfig>,
+
     // Connection pools.
     pub pools: HashMap<String, Pool>,
 }
@@ -1109,6 +1113,7 @@ impl Default for Config {
             path: Self::default_path(),
             general: General::default(),
             plugins: None,
+            enhanced_mirroring: None,
             pools: HashMap::default(),
         }
     }
