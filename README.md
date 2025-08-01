@@ -1,13 +1,57 @@
-## PgCat: Nextgen PostgreSQL Pooler
+# 🧪 PgCat Custom: Enhanced Mirroring with Persistence
 
-[![CircleCI](https://circleci.com/gh/postgresml/pgcat/tree/main.svg?style=svg)](https://circleci.com/gh/postgresml/pgcat/tree/main)
-<a href="https://discord.gg/DmyJP3qJ7U" target="_blank">
-    <img src="https://img.shields.io/discord/1013868243036930099" alt="Join our Discord!" />
-</a>
+> **⚠️ Experimental Repository**: This is an independent experimental fork of PgCat focused on advanced mirroring capabilities with persistent storage. This repository is not affiliated with the original [postgresml/pgcat](https://github.com/postgresml/pgcat) project and is intended for research and development purposes.
 
-PostgreSQL pooler and proxy (like PgBouncer) with support for sharding, load balancing, failover and mirroring.
+## 📚 Table of Contents
 
-## Features
+- [About This Fork](#about-this-fork)
+- [Features Overview](#features-overview)
+  - [Experimental Features](#experimental-features)
+  - [Core PgCat Features (Inherited)](#core-pgcat-features-inherited)
+- [Quick Start Guide](#quick-start-guide)
+  - [Build and Installation](#build-and-installation)
+  - [Configuration Setup](#configuration-setup)
+  - [Running PgCat](#running-pgcat)
+- [Mirroring Comparison](#mirroring-comparison)
+  - [Standard vs Enhanced Mirroring](#standard-vs-enhanced-mirroring)
+  - [Mirror Connection Architecture](#mirror-connection-architecture)
+  - [Data Loss Prevention Analysis](#data-loss-prevention-analysis)
+- [Configuration Guide](#configuration-guide)
+  - [Enhanced Mirroring Configuration](#enhanced-mirroring-configuration)
+  - [Control Parameters](#control-parameters)
+- [Frequently Asked Questions (FAQ)](#frequently-asked-questions-faq)
+- [Current Limitations](#current-limitations)
+- [Documentation & References](#documentation--references)
+- [Contributing](#contributing)
+- [License & Acknowledgments](#license--acknowledgments)
+
+---
+
+## About This Fork
+
+This repository extends the original PgCat PostgreSQL pooler with **enhanced mirroring and persistence features**. The primary focus is on developing and testing advanced traffic mirroring capabilities that can:
+
+- **Capture and persist** database traffic for later analysis
+- **Replay traffic** against mirror databases with configurable speed
+- **Store mirroring data** using RocksDB for durability
+- **Handle high-throughput** mirroring scenarios
+
+---
+
+## Features Overview
+
+### Experimental Features
+
+| **Feature** | **Status** | **Description** |
+|-------------|------------|-----------------|
+| **Enhanced Mirroring with Persistence** | **🔬 Experimental** | Advanced mirroring system with RocksDB-backed persistence for traffic capture and replay |
+| **Traffic Capture & Replay** | **🔬 Experimental** | Capture database traffic and replay it against mirror databases at configurable speeds |
+| **Persistent Storage Integration** | **🔬 Experimental** | RocksDB integration for storing captured traffic and metadata |
+| **High-Performance Mirroring** | **🔬 Experimental** | Optimized for high-throughput scenarios with batch processing |
+
+### Core PgCat Features (Inherited)
+
+All stable features from the original PgCat are maintained:
 
 | **Feature** | **Status** | **Comments** |
 |-------------|------------|--------------|
@@ -22,271 +66,453 @@ PostgreSQL pooler and proxy (like PgBouncer) with support for sharding, load bal
 | Client/Server authentication | **Stable** | Clients can connect using MD5 authentication, supported by `libpq` and all Postgres client drivers. PgCat can connect to Postgres using MD5 and SCRAM-SHA-256. |
 | Live configuration reloading | **Stable** | Identical to PgBouncer; all settings can be reloaded dynamically (except `host` and `port`). |
 | Auth passthrough | **Stable** | MD5 password authentication can be configured to use an `auth_query` so no cleartext passwords are needed in the config file.|
-| Sharding using extended SQL syntax | **Experimental** | Clients can dynamically configure the pooler to route queries to specific shards. |
-| Sharding using comments parsing/Regex | **Experimental** | Clients can include shard information (sharding key, shard ID) in the query comments. |
-| Automatic sharding | **Experimental** | PgCat can parse queries, detect sharding keys automatically, and route queries to the correct shard. |
-| Mirroring | **Experimental** | Mirror queries between multiple databases in order to test servers with realistic production traffic. |
+| Basic Mirroring | **Stable** | Standard mirroring functionality from original PgCat |
+| Sharding | **Experimental** | Extended SQL syntax, comments parsing, and automatic sharding |
 
+---
 
-## Status
+## Quick Start Guide
 
-PgCat is stable and used in production to serve hundreds of thousands of queries per second.
+### Build and Installation
 
-<table>
-  <tr>
-    <td>
-      <a href="https://tech.instacart.com/adopting-pgcat-a-nextgen-postgres-proxy-3cf284e68c2f">
-        <img src="./images/instacart.webp" height="70" width="auto">
-      </a>
-    </td>
-    <td>
-      <a href="https://postgresml.org/blog/scaling-postgresml-to-1-million-requests-per-second">
-        <img src="./images/postgresml.webp" height="70" width="auto">
-      </a>
-    </td>
-    <td>
-      <a href="https://onesignal.com">
-        <img src="./images/one_signal.webp" height="70" width="auto">
-      </a>
-    </td>
-  </tr>
-  <tr>
-    <td>
-      <a href="https://tech.instacart.com/adopting-pgcat-a-nextgen-postgres-proxy-3cf284e68c2f">
-        Instacart
-      </a>
-    </td>
-    <td>
-      <a href="https://postgresml.org/blog/scaling-postgresml-to-1-million-requests-per-second">
-        PostgresML
-      </a>
-    </td>
-    <td>
-      OneSignal
-    </td>
-  </tr>
-</table>
+#### Prerequisites
+- **Rust** (latest stable version)
+- **PostgreSQL** development libraries
+- **Git**
 
-Some features remain experimental and are being actively developed. They are optional and can be enabled through configuration.
-
-## Deployment
-
-See `Dockerfile` for example deployment using Docker. The pooler is configured to spawn 4 workers so 4 CPUs are recommended for optimal performance. That setting can be adjusted to spawn as many (or as little) workers as needed.
-
-A Docker image is available from `docker pull ghcr.io/postgresml/pgcat:latest`. See our [Github packages repository](https://github.com/postgresml/pgcat/pkgs/container/pgcat).
-
-For quick local example, use the Docker Compose environment provided:
+#### Build from Source
 
 ```bash
-docker-compose up
+# Clone the repository
+git clone https://github.com/fmb0racle/pgcat-custom.git
+cd pgcat-custom
 
-# In a new terminal:
-PGPASSWORD=postgres psql -h 127.0.0.1 -p 6432 -U postgres -c 'SELECT 1'
+# Build the release version (recommended for performance)
+cargo build --release
+
+# The binary will be available at: ./target/release/pgcat
 ```
 
-### Config
+#### Installation Options
 
-See **[Configuration](https://github.com/levkk/pgcat/blob/main/CONFIG.md)**.
+**Option 1: Direct Binary Usage**
+```bash
+# Run directly from build directory
+./target/release/pgcat /path/to/your/pgcat.toml
+```
+
+**Option 2: System Installation**
+```bash
+# Copy binary to system path
+sudo cp target/release/pgcat /usr/local/bin/
+
+# Create configuration directory
+sudo mkdir -p /etc/pgcat
+
+# Copy your configuration file
+sudo cp your-config.toml /etc/pgcat/pgcat.toml
+
+# Run from anywhere
+pgcat /etc/pgcat/pgcat.toml
+```
+
+**Option 3: Docker Build**
+```bash
+# Build Docker image
+docker build -t pgcat-custom .
+
+# Run with Docker
+docker run -p 6432:6432 -v /path/to/config:/etc/pgcat pgcat-custom
+```
+
+### Configuration Setup
+
+#### Step 1: Copy the Sample File
+```bash
+# Copy the sample configuration
+cp pgcat.enhanced-mirror.sample.toml pgcat.toml
+```
+
+#### Step 2: Configure Your Databases
+Edit `pgcat.toml` and replace placeholder values:
+
+```toml
+[pools.database.users.0]
+username = "your_actual_username"        # Replace: CHANGE_ME_USERNAME
+password = "your_actual_password"        # Replace: CHANGE_ME_DB_PASSWORD
+
+[pools.database.shards.0]
+servers = [["your-primary-db.amazonaws.com", 5432, "primary"]]  # Replace: primary_db_endpoint
+mirrors = [["your-mirror-db.amazonaws.com", 5432, 0]]           # Replace: mirror_db_endpoint
+database = "production_db"                                      # Replace: database_name
+```
+
+#### Step 3: Configure Enhanced Mirroring (Optional)
+```toml
+[enhanced_mirroring]
+enabled = true                                    # Enable enhanced mirroring
+mirror_host = "your-mirror-db.amazonaws.com"     # Replace: mirror_db_endpoint
+mirror_port = 5432
+mirror_database = "mirror_production_db"         # Replace: database_name
+mirror_user = "mirror_user"                      # Replace: CHANGE_ME_MIRROR_USER
+mirror_password = "mirror_password"              # Replace: CHANGE_ME_MIRROR_PASSWORD
+storage_path = "/var/lib/pgcat/rocksdb"          # Ensure this directory exists and is writable
+```
+
+#### Step 4: Create Required Directories
+
+> **⚠️ IMPORTANT**: The RocksDB persistence feature is currently **DISABLED** in the source code. While you can configure the directories and settings, the persistent storage functionality is not active in this experimental version.
+
+```bash
+# Create storage directory for RocksDB (for future use when feature is enabled)
+sudo mkdir -p /var/lib/pgcat/rocksdb
+sudo chown $USER:$USER /var/lib/pgcat/rocksdb
+
+# Or use a local directory for testing
+mkdir -p ./rocksdb_data
+# Then update storage_path in config to: "./rocksdb_data"
+```
+
+### Running PgCat
+
+```bash
+# Start with info logging
+RUST_LOG=info ./target/release/pgcat pgcat.toml
+
+# Or with debug logging for troubleshooting
+RUST_LOG=debug ./target/release/pgcat pgcat.toml
+```
+
+---
+
+## Mirroring Comparison
+
+### Standard vs Enhanced Mirroring
+
+#### Functional Differences
+
+| **Capability** | **Standard Mirroring** | **Enhanced Mirroring** |
+|----------------|----------------------|----------------------|
+| **Real-time Mirroring** | ✅ Immediate forwarding | ✅ Immediate forwarding |
+| **Traffic Persistence** | ❌ Memory only | ✅ RocksDB storage |
+| **Traffic Replay** | ❌ Not supported | ✅ Configurable speed replay |
+| **Historical Analysis** | ❌ No history | ✅ Query pattern analysis |
+| **Batch Processing** | ❌ Individual queries | ✅ Configurable batching |
+| **TLS Encryption** | ✅ Full support | ❌ **No TLS support** |
+| **Connection Pool Type** | ✅ ServerPool (with TLS) | ❌ bb8-postgres (NoTls hardcoded) |
+| **Performance Impact** | 🟢 Minimal | 🟡 Higher (due to persistence) |
+| **Configuration Complexity** | 🟢 Simple | 🟡 More complex |
+| **Production Readiness** | ✅ Stable | ❌ Experimental |
+| **Resource Usage** | 🟢 Low memory/CPU | 🟡 Higher disk/memory usage |
+
+#### Use Cases
+
+**Standard Mirroring:**
+- Production traffic testing on staging databases
+- Real-time data replication for read replicas
+- Live performance comparison between database versions
+
+**Enhanced Mirroring:**
+- **Database Migration Testing**: Capture production traffic, replay against new database
+- **Performance Benchmarking**: Replay traffic at different speeds to test limits
+- **Query Analysis**: Analyze query patterns and performance over time
+- **Capacity Planning**: Understand traffic patterns for scaling decisions
+
+### Mirror Connection Architecture
+
+#### Connection Pool Design Differences
+
+PgCat implements different pooling strategies for primary and mirror connections:
+
+**Primary Connection Pooling:**
+- ✅ **Shared Pool**: All clients share a single connection pool
+- ✅ **Efficient Resource Usage**: Maximum pool size (e.g., 300) shared across all clients
+- ✅ **Optimal Performance**: Connection reuse and efficient resource management
+
+**Mirror Connection Pooling:**
+- ❌ **Individual Pools**: Each primary connection creates its own mirror pool
+- ❌ **Resource Multiplication**: No sharing between primary connections
+- ❌ **Potential Bottleneck**: Can create excessive connections to mirror database
+
+#### Architecture Comparison
+
+**Primary Connection Architecture (Efficient):**
+```
+Client 1  ──┐
+Client 2  ──┼──► Shared Primary Pool (300) ──► Primary Database
+Client 3  ──┘
+```
+
+**Standard Mirror Architecture (Per-Connection Pools):**
+```
+Primary Conn 1 ──► Mirror Pool 1 (1 conn) ──┐
+Primary Conn 2 ──► Mirror Pool 2 (1 conn) ──┼──► Mirror Database  
+Primary Conn 3 ──► Mirror Pool 3 (1 conn) ──┘
+```
+
+**Enhanced Mirror Architecture (Higher Resource Usage):**
+```
+Primary Conn 1 ──► Enhanced Pool 1 (worker_count) ──┐
+Primary Conn 2 ──► Enhanced Pool 2 (worker_count) ──┼──► Mirror Database
+Primary Conn 3 ──► Enhanced Pool 3 (worker_count) ──┘
+```
+
+#### Resource Usage Analysis
+
+| Scenario | Primary Connections | Standard Mirror Connections | Enhanced Mirror Connections |
+|----------|-------------------|---------------------------|----------------------------|
+| **10 active clients** | 10 (from shared pool of 300) | 10 × 1 = **10** | 10 × worker_count = **10+** |
+| **50 active clients** | 50 (from shared pool of 300) | 50 × 1 = **50** | 50 × worker_count = **50+** |
+| **100 active clients** | 100 (from shared pool of 300) | 100 × 1 = **100** | 100 × worker_count = **100+** |
+
+### Data Loss Prevention Analysis
+
+**Goal: Ensure all primary traffic replicates to mirror database without data loss**
+
+Based on source code analysis, here's what each approach provides:
+
+#### Data Loss Characteristics Comparison
+
+| **Aspect** | **Standard Mirroring** | **Enhanced Mirroring** |
+|------------|----------------------|----------------------|
+| **Buffer Size** | 10 messages per connection | 150,000 messages per worker |
+| **Buffer Capacity** | Very small | 15,000× larger than standard |
+| **Send Behavior** | `try_send()` - drops when full | `try_send()` - drops when full |
+| **Data Loss Risk** | ⚠️ **HIGH** - Frequent drops | 🟡 **LOWER** - Rare drops |
+| **Error Handling** | Basic warning logs | Detailed error tracking |
+| **Retry Mechanism** | ❌ None | ❌ None |
+
+#### Traffic Load Impact Analysis
+
+| **Traffic Level** | **Standard Mirroring** | **Enhanced Mirroring** |
+|-------------------|----------------------|----------------------|
+| **Low Traffic** | ✅ Works reliably, no data loss | ✅ Works reliably, no data loss |
+| **Medium Traffic** | ⚠️ Occasional message drops during spikes | ✅ Handles spikes without drops |
+| **High Traffic** | ❌ Frequent message drops, significant data loss | 🟡 Rare drops only during extreme spikes |
+| **Burst Traffic** | ❌ Immediate buffer overflow | 🟡 Large buffer absorbs bursts |
+
+#### Real-World Performance Impact
+
+**Standard Mirroring Limitations:**
+```
+High Traffic Scenario:
+Primary sends 1000 msg/sec ──► Buffer (10) ──► Mirror DB
+                                   ↓
+                              Buffer Full!
+                              990 messages DROPPED
+```
+
+**Enhanced Mirroring Advantages:**
+```
+High Traffic Scenario:
+Primary sends 1000 msg/sec ──► Buffer (150,000) ──► Mirror DB
+                                      ↓
+                                 All messages queued
+                                 Multiple workers process
+```
+
+---
+
+## Configuration Guide
+
+### Enhanced Mirroring Configuration
+
+#### Complete Configuration Example:
+
+```toml
+[enhanced_mirroring]
+enabled = true                    # Master switch for enhanced mirroring
+worker_count = 4                  # Number of worker threads
+capture_enabled = true            # Enable traffic capture
+replay_enabled = true             # Enable traffic replay
+storage_path = "/var/lib/pgcat/rocksdb"
+mirror_host = "mirror-db.example.com"
+mirror_port = 5432
+mirror_database = "mirror_db"
+mirror_user = "mirror_user"
+mirror_password = "secure_password"
+replay_speed_multiplier = 1.0     # 1.0 = real-time, 2.0 = 2x speed, 0.5 = half speed
+max_concurrent_replays = 100
+
+# Performance optimization settings
+batch_size = 1000
+batch_timeout_ms = 100
+background_flush_interval_ms = 5000
+retention_hours = 168             # 7 days
+max_disk_size_mb = 10240         # 10GB
+```
+
+### Control Parameters
+
+#### Main Control Switch
+```toml
+[enhanced_mirroring]
+enabled = true    # Set to false to disable all enhanced mirroring features
+```
+
+#### Feature-Specific Controls
+```toml
+[enhanced_mirroring]
+# Traffic capture control
+capture_enabled = true     # Enable/disable traffic capture to RocksDB
+replay_enabled = true      # Enable/disable traffic replay to mirror
+
+# Performance controls
+worker_count = 4           # Number of mirroring worker threads
+max_concurrent_replays = 100   # Maximum concurrent replay operations
+
+# Storage controls
+retention_hours = 168      # How long to keep captured data (7 days)
+max_disk_size_mb = 10240   # Maximum disk usage for RocksDB (10GB)
+
+# Batch processing controls
+batch_size = 1000          # Number of operations per batch
+batch_timeout_ms = 100     # Maximum time to wait for batch completion
+background_flush_interval_ms = 5000  # Background flush interval
+```
+
+---
+
+## Frequently Asked Questions (FAQ)
+
+### 1. Can standard mirroring ensure no data loss?
+
+❌ **NO** - Standard mirroring **WILL lose data** during traffic spikes
+- Buffer size of only 10 messages is insufficient for production traffic
+- No retry mechanism when messages are dropped
+
+### 2. Does worker_count improve throughput?
+
+✅ **YES** - Larger buffers and parallel processing improve throughput
+✅ **YES** - More database connections can handle higher load
+❌ **BUT** - Workers process duplicate traffic (not load balanced)
+❌ **BUT** - Uses much more database connections
+
+### 3. Which mirroring approach should I choose for zero data loss?
+
+**Enhanced Mirroring is Better** (despite being experimental)
+- 15,000× larger message buffer
+- Much lower chance of message drops
+- Better handling of traffic spikes
+
+**But Consider the Trade-offs:**
+- ❌ No TLS support (security risk)
+- ❌ Experimental status (stability risk)  
+- ❌ Higher resource usage
+- ❌ RocksDB persistence currently disabled
+
+### 4. What are alternative solutions for guaranteed data replication?
+
+**Alternative Solutions:**
+- **Increase standard mirroring buffer** (requires code modification)
+- **Use database-level replication** (PostgreSQL streaming replication)
+- **Implement application-level retry logic**
+
+### 5. Can you change standard mirroring connection count?
+
+❌ **NO** - You cannot change standard mirroring connection count:
+- The connection count is **hardcoded to 1** in the source code
+- There is **no configuration option** to change it
+- It's designed to be simple and lightweight
+
+**Source Code Evidence:**
+```rust
+// In mirrors.rs - HARDCODED to 1 connection
+Pool::builder()
+    .max_size(1)  // ← Cannot be changed
+```
+
+### 6. What is worker_count and is it a new feature?
+
+**worker_count is a NEW feature** added only in enhanced mirroring:
+
+**Standard Mirroring (Original PgCat):**
+- ✅ **Fixed Design**: Always uses exactly 1 connection per mirror pool
+- ✅ **Hardcoded**: Cannot be changed - it's built into the source code
+- ✅ **Simple**: Each primary connection gets 1 mirror connection
+
+**Enhanced Mirroring (New Experimental Feature):**
+- 🔬 **Configurable**: You can set `worker_count = 1, 2, 4, 8, etc.`
+- 🔬 **Multiple Workers**: Each mirror pool can have multiple worker threads
+- 🔬 **Higher Throughput**: Designed for high-performance scenarios
+
+---
+
+## Current Limitations
+
+### 🚧 RocksDB Feature Status & Limitations
+
+| **Aspect** | **Current Status** | **Reason** |
+|------------|-------------------|------------|
+| **Code Implementation** | 🔴 **DISABLED** | Feature code exists but is commented out/disabled |
+| **Configuration Support** | 🟡 **PARTIAL** | Config parsing works, but functionality is inactive |
+| **Testing Status** | 🔴 **INCOMPLETE** | Insufficient testing for production reliability |
+| **Performance Impact** | ❓ **UNKNOWN** | Not fully benchmarked under high load |
+| **Memory Management** | 🔴 **UNOPTIMIZED** | Potential memory leaks not fully addressed |
+| **Error Handling** | 🔴 **INCOMPLETE** | RocksDB error scenarios not fully handled |
+| **Data Corruption Risk** | ⚠️ **POSSIBLE** | No comprehensive data integrity checks |
+| **Recovery Mechanisms** | 🔴 **MISSING** | No automatic recovery from RocksDB failures |
+| **Production Deployment** | ❌ **NOT RECOMMENDED** | Requires extensive testing and validation |
+
+### Why RocksDB is Currently Disabled:
+
+1. **🔬 Experimental Nature**: The persistence layer needs more development and testing
+2. **⚡ Performance Concerns**: Potential impact on high-throughput scenarios not fully evaluated
+3. **🛡️ Stability Issues**: Risk of data corruption or system instability under load
+4. **🔧 Integration Incomplete**: Not all edge cases and error conditions are handled
+5. **📊 Insufficient Benchmarking**: Performance characteristics not fully understood
+6. **🚨 Production Risk**: Could cause service disruption if enabled prematurely
+
+### Future Development Roadmap:
+
+- **Phase 1**: Complete RocksDB integration testing
+- **Phase 2**: Performance optimization and benchmarking  
+- **Phase 3**: Comprehensive error handling and recovery
+- **Phase 4**: Production-ready release with full persistence support
+
+### Production Recommendation
+
+**For zero data loss requirement:**
+- **Don't rely on either PgCat mirroring approach** for critical data
+- **Use PostgreSQL native replication** (streaming replication, logical replication)
+- **Use PgCat mirroring only for testing/analysis purposes**
+
+Both PgCat mirroring approaches are designed for **best-effort traffic duplication**, not **guaranteed data replication**.
+
+---
+
+## Documentation & References
+
+- **Configuration Guide**: See `CONFIG.md` for basic PgCat configuration
+- **Enhanced Mirroring**: See `pgcat.enhanced-mirror.sample.toml` for advanced mirroring setup
+- **Original PgCat Documentation**: [https://github.com/postgresml/pgcat/blob/main/README.md](https://github.com/postgresml/pgcat/blob/main/README.md)
+- **Original Configuration Guide**: [https://github.com/postgresml/pgcat/blob/main/CONFIG.md](https://github.com/postgresml/pgcat/blob/main/CONFIG.md)
+
+---
 
 ## Contributing
 
-The project is being actively developed and looking for additional contributors and production deployments.
+This is an experimental fork focused on specific mirroring enhancements. Contributions related to enhanced mirroring and persistence features are welcome.
 
-### Local development
+### Development Focus Areas:
+- RocksDB integration improvements
+- Traffic capture optimization
+- Replay mechanism enhancements
+- Performance tuning for high-throughput scenarios
+- Configuration management improvements
 
-1. Install Rust (latest stable will work great).
-2. `cargo build --release` (to get better benchmarks).
-3. Change the config in `pgcat.toml` to fit your setup (optional given next step).
-4. Install Postgres and run `psql -f tests/sharding/query_routing_setup.sql` (user/password may be required depending on your setup)
-5. `RUST_LOG=info cargo run --release` You're ready to go!
+---
 
-### Tests
+## License & Acknowledgments
 
-When making substantial modifications to the protocol implementation, make sure to test them with pgbench:
+This fork maintains the same MIT license as the original PgCat project.
 
-```
-pgbench -i -h 127.0.0.1 -p 6432 && \
-pgbench -t 1000 -p 6432 -h 127.0.0.1 --protocol simple && \
-pgbench -t 1000 -p 6432 -h 127.0.0.1 --protocol extended
-```
+### Acknowledgments
 
-See [sharding README](./tests/sharding/README.md) for sharding logic testing.
+This work is based on the excellent [PgCat](https://github.com/postgresml/pgcat) project by PostgresML. All core functionality and stability comes from their outstanding work.
 
-Additionally, all features are tested with Ruby, Python, and Rust unit and integration tests.
+**Original Repository**: [https://github.com/postgresml/pgcat](https://github.com/postgresml/pgcat)
 
-Run `cargo test` to run Rust unit tests.
+---
 
-Run the following commands to run Ruby and Python integration tests:
-
-```
-cd tests/docker/
-docker compose up --exit-code-from main # This will also produce coverage report under ./cov/
-```
-
-### Docker-based local development
-
-You can open a Docker development environment where you can debug tests easier. Run the following command to spin it up:
-
-```
-./dev/script/console
-```
-
-This will open a terminal in an environment similar to that used in tests. In there, you can compile the pooler, run tests, do some debugging with the test environment, etc. Objects compiled inside the container (and bundled gems) will be placed in `dev/cache` so they don't interfere with what you have on your machine.
-
-## Usage
-
-### Session mode
-In session mode, a client talks to one server for the duration of the connection. Prepared statements, `SET`, and advisory locks are supported. In terms of supported features, there is very little if any difference between session mode and talking directly to the server.
-
-To use session mode, change `pool_mode = "session"`.
-
-### Transaction mode
-In transaction mode, a client talks to one server for the duration of a single transaction; once it's over, the server is returned to the pool. Prepared statements, `SET`, and advisory locks are not supported; alternatives are to use `SET LOCAL` and `pg_advisory_xact_lock` which are scoped to the transaction.
-
-This mode is enabled by default.
-
-### Load balancing of read queries
-All queries are load balanced against the configured servers using either the random or least open connections algorithms. The most straightforward configuration example would be to put this pooler in front of several replicas and let it load balance all queries.
-
-If the configuration includes a primary and replicas, the queries can be separated with the built-in query parser. The query parser, implemented with the `sqlparser` crate, will interpret the query and route all `SELECT` queries to a replica, while all other queries including explicit transactions will be routed to the primary.
-
-#### Query parser
-The query parser will do its best to determine where the query should go, but sometimes that's not possible. In that case, the client can select which server it wants using this custom SQL syntax:
-
-```sql
--- To talk to the primary for the duration of the next transaction:
-SET SERVER ROLE TO 'primary';
-
--- To talk to the replica for the duration of the next transaction:
-SET SERVER ROLE TO 'replica';
-
--- Let the query parser decide
-SET SERVER ROLE TO 'auto';
-
--- Pick any server at random
-SET SERVER ROLE TO 'any';
-
--- Reset to default configured settings
-SET SERVER ROLE TO 'default';
-```
-
-The setting will persist until it's changed again or the client disconnects.
-
-By default, all queries are routed to the first available server; `default_role` setting controls this behavior.
-
-### Failover
-All servers are checked with a `;` (very fast) query before being given to a client. Additionally, the server health is monitored with every client query that it processes. If the server is not reachable, it will be banned and cannot serve any more transactions for the duration of the ban. The queries are routed to the remaining servers. If all servers become banned, the ban list is cleared: this is a safety precaution against false positives. The primary can never be banned.
-
-The ban time can be changed with `ban_time`. The default is 60 seconds.
-
-### Sharding
-We use the `PARTITION BY HASH` hashing function, the same as used by Postgres for declarative partitioning. This allows to shard the database using Postgres partitions and place the partitions on different servers (shards). Both read and write queries can be routed to the shards using this pooler.
-
-#### Extended syntax
-To route queries to a particular shard, we use this custom SQL syntax:
-
-```sql
--- To talk to a shard explicitly
-SET SHARD TO '1';
-
--- To let the pooler choose based on a value
-SET SHARDING KEY TO '1234';
-```
-
-The active shard will last until it's changed again or the client disconnects. By default, the queries are routed to shard 0.
-
-For hash function implementation, see `src/sharding.rs` and `tests/sharding/partition_hash_test_setup.sql`.
-
-
-##### ActiveRecord/Rails
-
-```ruby
-class User < ActiveRecord::Base
-end
-
-# Metadata will be fetched from shard 0
-ActiveRecord::Base.establish_connection
-
-# Grab a bunch of users from shard 1
-User.connection.execute "SET SHARD TO '1'"
-User.take(10)
-
-# Using id as the sharding key
-User.connection.execute "SET SHARDING KEY TO '1234'"
-User.find_by_id(1234)
-
-# Using geographical sharding
-User.connection.execute "SET SERVER ROLE TO 'primary'"
-User.connection.execute "SET SHARDING KEY TO '85'"
-User.create(name: "test user", email: "test@example.com", zone_id: 85)
-
-# Let the query parser figure out where the query should go.
-# We are still on shard = hash(85) % shards.
-User.connection.execute "SET SERVER ROLE TO 'auto'"
-User.find_by_email("test@example.com")
-```
-
-##### Raw SQL
-
-```sql
--- Grab a bunch of users from shard 1
-SET SHARD TO '1';
-SELECT * FROM users LIMIT 10;
-
--- Find by id
-SET SHARDING KEY TO '1234';
-SELECT * FROM USERS WHERE id = 1234;
-
--- Writing in a primary/replicas configuration.
-SET SHARDING ROLE TO 'primary';
-SET SHARDING KEY TO '85';
-INSERT INTO users (name, email, zome_id) VALUES ('test user', 'test@example.com', 85);
-
-SET SERVER ROLE TO 'auto'; -- let the query router figure out where the query should go
-SELECT * FROM users WHERE email = 'test@example.com'; -- shard setting lasts until set again; we are reading from the primary
-```
-
-#### With comments
-Issuing queries to the pooler can cause additional latency. To reduce its impact, it's possible to include sharding information inside SQL comments sent via the query. This is reasonably easy to implement with ORMs like [ActiveRecord](https://api.rubyonrails.org/classes/ActiveRecord/QueryMethods.html#method-i-annotate) and [SQLAlchemy](https://docs.sqlalchemy.org/en/20/core/events.html#sql-execution-and-connection-events).
-
-```
-/* shard_id: 5 */ SELECT * FROM foo WHERE id = 1234;
-
-/* sharding_key: 1234 */ SELECT * FROM foo WHERE id = 1234;
-```
-
-#### Automatic query parsing
-PgCat can use the `sqlparser` crate to parse SQL queries and extract the sharding key. This is configurable with the `automatic_sharding_key` setting. This feature is still experimental, but it's the ideal implementation for sharding, requiring no client modifications.
-
-### Statistics reporting
-
-The stats are very similar to what PgBouncer reports and the names are kept to be comparable. They are accessible by querying the admin database `pgcat`, and `pgbouncer` for compatibility.
-
-```
-psql -h 127.0.0.1 -p 6432 -d pgbouncer -c 'SHOW DATABASES'
-```
-
-Additionally, Prometheus statistics are available at `/metrics` via HTTP.
-
-We also have a [basic Grafana dashboard](https://github.com/postgresml/pgcat/blob/main/grafana_dashboard.json) based on Prometheus metrics that you can import into Grafana and build on it or use it for monitoring.
-
-### Live configuration reloading
-
-The config can be reloaded by sending a `kill -s SIGHUP` to the process or by querying `RELOAD` to the admin database. All settings except the `host` and `port` can be reloaded without restarting the pooler, including sharding and replicas configurations.
-
-### Mirroring
-
-Mirroring allows to route queries to multiple databases at the same time. This is useful for prewarning replicas before placing them into the active configuration, or for testing different versions of Postgres with live traffic.
-
-## License
-
-PgCat is free and open source, released under the MIT license.
-
-## Contributors
-
-Many thanks to our amazing contributors!
-
-<a href = "https://github.com/postgresml/pgcat/graphs/contributors">
-  <img src = "https://contrib.rocks/image?repo=postgresml/pgcat"/>
-</a>
-
+**⚠️ Remember**: This is experimental software. Always test thoroughly in non-production environments and never commit real credentials to version control.
